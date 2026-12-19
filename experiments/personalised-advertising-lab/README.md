@@ -8,7 +8,16 @@ A team tests a generic and an AI-personalised ad for the same travel bag. Two ma
 
 [Run this lab](https://kimphuctran.github.io/chatbot-premise-lab/experiments/personalised-advertising-lab/) · [Download the standalone lab](https://github.com/kimphuctran/chatbot-premise-lab/raw/refs/heads/master/experiments/personalised-advertising-lab/index.html) · [Inspect the calculation](model.js) · [Check the examples](model.test.js)
 
+## Related manuscript
+
+*Evaluating AI-personalised advertising: Response distributions and presentation-order sensitivity*  
+Kim Phuc Tran · **Under review**
+
 [![How the test design changes the rating gap in the interactive lab](preview.webp)](https://kimphuctran.github.io/chatbot-premise-lab/experiments/personalised-advertising-lab/)
+
+### Research origins
+
+The programme on AI and data science for the fashion industry began in **2019**. The advertising study asks whether a campaign appeals to a broad audience or earns a higher average score because a small group responds strongly.
 
 ## A first experiment
 

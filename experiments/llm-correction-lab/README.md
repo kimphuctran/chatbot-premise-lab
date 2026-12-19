@@ -8,7 +8,16 @@ An assistant reads fictional accounts. A hint about expressing growth as a perce
 
 [Run this lab](https://kimphuctran.github.io/chatbot-premise-lab/experiments/llm-correction-lab/) · [Download the standalone lab](https://github.com/kimphuctran/chatbot-premise-lab/raw/refs/heads/master/experiments/llm-correction-lab/index.html) · [Inspect the calculation](model.js) · [Check the examples](model.test.js)
 
+## Related manuscript
+
+*Governing correction reuse in financial question answering: Error trade-offs and empirical risk constraints*  
+Kim Phuc Tran · **Under review**
+
 [![Correct answers as more hints are admitted in the interactive lab](preview.webp)](https://kimphuctran.github.io/chatbot-premise-lab/experiments/llm-correction-lab/)
+
+### Research origins
+
+The research project on detecting anomalies in online industrial processes began in **2020**. Here the monitoring problem concerns a language model that reuses feedback. The study tracks both errors it corrects and mistakes it introduces on previously correct answers.
 
 ## A first experiment
 

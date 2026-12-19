@@ -8,7 +8,16 @@ Parcels are going astray. A chatbot keeps recommending new labels, although the 
 
 [Run this lab](https://kimphuctran.github.io/chatbot-premise-lab/) · [Download the standalone lab](https://github.com/kimphuctran/chatbot-premise-lab/raw/refs/heads/master/index.html) · [Inspect the calculation](model.js) · [Check the examples](model.test.js)
 
+## Related manuscript
+
+*When Chatbots Turn Hypotheses into Premises*  
+Kim Phuc Tran · **Under review**
+
 [![What is the test worth as the conversation continues? in the interactive lab](preview.webp)](https://kimphuctran.github.io/chatbot-premise-lab/)
+
+### Research origins
+
+A project on anomaly detection in industrial processes began in **2020**. Diagnosing an anomaly requires testing competing explanations. This study asks how a chatbot can narrow that search by repeating a tentative explanation as if it were settled.
 
 ## A first experiment
 
@@ -62,7 +71,9 @@ The standalone page embeds the same calculation as `model.js`. After editing the
 
 ## Related experiments in this repository
 
-- [AI advertising and audience response](https://kimphuctran.github.io/chatbot-premise-lab/experiments/personalised-advertising-lab/) · Does a higher average rating mean most people prefer the new ad? [Source and assumptions](experiments/personalised-advertising-lab/)
-- [When an LLM reuses a correction](https://kimphuctran.github.io/chatbot-premise-lab/experiments/llm-correction-lab/) · When does a useful correction break a previously correct answer? [Source and assumptions](experiments/llm-correction-lab/)
+- [AI advertising and audience response](https://kimphuctran.github.io/chatbot-premise-lab/experiments/personalised-advertising-lab/) · Does a higher average rating mean most people prefer the new ad? [Source and assumptions](https://github.com/kimphuctran/chatbot-premise-lab/tree/master/experiments/personalised-advertising-lab)  
+  Related manuscript · [*Evaluating AI-personalised advertising: Response distributions and presentation-order sensitivity*](https://github.com/kimphuctran/chatbot-premise-lab/tree/master/experiments/personalised-advertising-lab#related-manuscript)
+- [When an LLM reuses a correction](https://kimphuctran.github.io/chatbot-premise-lab/experiments/llm-correction-lab/) · When does a useful correction break a previously correct answer? [Source and assumptions](https://github.com/kimphuctran/chatbot-premise-lab/tree/master/experiments/llm-correction-lab)  
+  Related manuscript · [*Governing correction reuse in financial question answering: Error trade-offs and empirical risk constraints*](https://github.com/kimphuctran/chatbot-premise-lab/tree/master/experiments/llm-correction-lab#related-manuscript)
 
 [Browse all 17 interactive research labs](https://kimphuctran.github.io/public-investment-lab/experiments/)
