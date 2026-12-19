@@ -6,9 +6,9 @@
 
 Parcels are going astray. A chatbot keeps recommending new labels, although the scanner could be at fault. Track the value of an independent test while the team’s stated belief stays fixed.
 
-[Download the standalone lab](https://github.com/kimphuctran/chatbot-premise-lab/raw/refs/heads/master/index.html) · [Inspect the calculation](model.js) · [Check the examples](model.test.js)
+[Run this lab](https://kimphuctran.github.io/chatbot-premise-lab/) · [Download the standalone lab](https://github.com/kimphuctran/chatbot-premise-lab/raw/refs/heads/master/index.html) · [Inspect the calculation](model.js) · [Check the examples](model.test.js)
 
-[![What is the test worth as the conversation continues? in the interactive lab](preview.webp)](index.html)
+[![What is the test worth as the conversation continues? in the interactive lab](preview.webp)](https://kimphuctran.github.io/chatbot-premise-lab/)
 
 ## A first experiment
 
@@ -59,3 +59,10 @@ node scenarios.test.js
 The standalone page embeds the same calculation as `model.js`. After editing the model, use `node sync.js` to refresh the embedded copy. The README table and screenshot reflect the original settings.
 
 [Explore the research software collection](https://sites.google.com/view/kim-phuc-tran#h.sgnovtza0enc)
+
+## Related experiments in this repository
+
+- [AI advertising and audience response](https://kimphuctran.github.io/chatbot-premise-lab/experiments/personalised-advertising-lab/) · Does a higher average rating mean most people prefer the new ad? [Source and assumptions](experiments/personalised-advertising-lab/)
+- [When an LLM reuses a correction](https://kimphuctran.github.io/chatbot-premise-lab/experiments/llm-correction-lab/) · When does a useful correction break a previously correct answer? [Source and assumptions](experiments/llm-correction-lab/)
+
+[Browse all 17 interactive research labs](https://kimphuctran.github.io/public-investment-lab/experiments/)
