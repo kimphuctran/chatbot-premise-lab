@@ -76,10 +76,22 @@ td,th{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line)}
 @media(max-width:940px){.grid{grid-template-columns:275px minmax(0,1fr);gap:12px}.panel{padding:17px}.card{padding:12px}.cards{gap:6px}}
 @media(max-width:790px){.grid{display:block}.controls{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}.control{padding:10px 0}.control:nth-child(3){border:none}#try{margin:12px 0}.tools .tag{display:none}.buttons{gap:5px}button{padding:9px 11px}.toolbar{margin-top:16px}.tools{gap:10px}}
 @media(max-width:540px){.wrap{width:93%}.panel{padding:15px}.brand{font-size:14px;gap:9px}.brand small{font-size:10px}.brand svg{height:32px;width:32px}.tools a:first-of-type{display:none}main{padding-top:18px}.controls{column-gap:16px}.control .row:first-child{display:block}.control output{padding:0;display:block;text-align:left}.control{font-size:12px}.card small{font-size:11px}.card strong{font-size:12px;line-height:1.2;display:block}.cards{gap:5px}.card{padding:10px}.card b{font-size:19px}.charthead{display:block}.conclusion{padding:16px}#scenario{font-size:14px}.buttons button{font-size:12px;padding:8px}#try{font-size:13px}.control input{margin-top:2px}}
+
+#lab-language{border-radius:8px;background:#fff;color:#143447;border:1px solid #aac5cf;padding:8px 10px;font:600 14px/1.35 system-ui,sans-serif;cursor:pointer}
+#lab-language:focus-visible{outline:3px solid #f5b04a;outline-offset:3px}
+
+nav,footer{flex-wrap:wrap}
+.brand,.legend span,.control,.card,.panel,aside,.grid>*{min-width:0}
+.card,.control,.legend,#tip,#formula,button,h1,h2,.kicker{overflow-wrap:anywhere;hyphens:auto}
+.control output{flex-shrink:0;max-width:48%}
+.control input{min-width:0}
+.legend i{flex:none}
+@media(max-width:940px){.tools{gap:12px}.tools .tag{display:none}.control .row:first-child{flex-wrap:wrap}.control output{max-width:none;padding-left:0}}
+@media(max-width:620px){nav{gap:10px}.tools{justify-content:space-between;width:100%}.tools a:first-of-type{display:inline}.tools{gap:6px}.cards{grid-template-columns:1fr}.card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px}.card small{grid-column:1}.card b{grid-column:2;grid-row:1/3;max-width:42vw;text-align:right}.control output{max-width:none}footer{gap:10px}}
 </style>
 </head>
 <body>
-<header><nav class="wrap"><div class="brand"><svg viewBox="0 0 42 42" aria-hidden="true"><rect x="1" y="1" width="40" height="40" rx="12" fill="#204860"/><path d="M7 29L15 17L23 24L34 11M7 35H35" stroke="#90ecd6" stroke-width="2.4" fill="none"/><circle cx="23" cy="24" r="3" fill="white"/><circle cx="34" cy="11" r="3" fill="#90ecd6"/></svg><div>Kim Phuc Tran<small>ENSAIT · Université de Lille · GEMTEX</small></div></div><div class="tools"><span class="tag">RESEARCH LAB</span><a href="https://sites.google.com/view/kim-phuc-tran#h.sgnovtza0enc">All projects ↗</a><a href="https://github.com/kimphuctran/chatbot-premise-lab/tree/master/experiments/llm-correction-lab">GitHub ↗</a></div></nav></header>
+<header><nav class="wrap"><div class="brand"><svg viewBox="0 0 42 42" aria-hidden="true"><rect x="1" y="1" width="40" height="40" rx="12" fill="#204860"/><path d="M7 29L15 17L23 24L34 11M7 35H35" stroke="#90ecd6" stroke-width="2.4" fill="none"/><circle cx="23" cy="24" r="3" fill="white"/><circle cx="34" cy="11" r="3" fill="#90ecd6"/></svg><div>Kim Phuc Tran<small>ENSAIT · Université de Lille · GEMTEX</small></div></div><div class="tools"><select id="lab-language" aria-label="Language"><option lang="en" value="en">English</option><option lang="fr" value="fr">Français</option><option lang="vi" value="vi">Tiếng Việt</option><option lang="nl" value="nl">Nederlands</option></select><span class="tag">RESEARCH LAB</span><a href="https://sites.google.com/view/kim-phuc-tran#h.sgnovtza0enc">All projects ↗</a><a href="https://github.com/kimphuctran/chatbot-premise-lab/tree/master/experiments/llm-correction-lab">GitHub ↗</a></div></nav></header>
 <main class="wrap">
 <div class="kicker" id="area"></div><h1 id="question"></h1><p id="scenario"></p>
 <div class="toolbar"><div class="buttons" id="presets" role="group" aria-label="Scenarios"></div><div class="buttons"><button id="pin" class="strong">Pin comparison</button><button id="csv">Export CSV ↓</button><button id="json">Save JSON ↓</button></div></div>
@@ -175,14 +187,119 @@ if(typeof module!=='undefined')module.exports=model;
 
 </script>
 <script>
-(()=>{
+((base)=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const fmt=x=>typeof x==='number'?x!==0&&Math.abs(x)<0.001?x.toExponential(2):x.toLocaleString('en-GB',{maximumFractionDigits:4}):String(x);
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const languages=['en','fr','vi','nl'], storageKey='kpt-lab-language';
+const picker=document.getElementById('lab-language');
+const requested=new URLSearchParams(location.search).get('lang');
+let preferred;
+try{preferred=localStorage.getItem(storageKey)}catch{}
+let lang=[requested,preferred,'en'].find(code=>languages.includes(code));
+function applyLanguage(code){
+ lang=code;
+ document.documentElement.lang=lang;
+ picker.value=lang;
+ picker.setAttribute('aria-label',t('Language'));
+ try{localStorage.setItem(storageKey,lang)}catch{}
+}
+picker.onchange=()=>{
+ const next=picker.value;
+ try{const u=new URL(location.href);u.searchParams.set('lang',next);history.replaceState(history.state,'',u)}catch{}
+ renderLanguage(next);
+};
+const fmt=x=>typeof x==='number'?x!==0&&Math.abs(x)<0.001?x.toExponential(2):x.toLocaleString(({en:'en-GB',fr:'fr-FR',vi:'vi-VN',nl:'nl-NL'})[lang],{maximumFractionDigits:4}):String(x);
 const withUnit=(x,u)=>fmt(x)+(u==='%'?u:u?' '+u:'');
 const colours=['var(--a)','var(--b)','var(--c)'];
-let vals=model.controls.map(c=>c[5]),last,pinned;
+// Display strings are kept separate from the model and its numeric arrays.
+// Each entry gives the French, Vietnamese and Dutch versions, in that order.
+const translations={
+ "Language":["Langue","Ngôn ngữ","Taal"],
+ "RESEARCH LAB":["LABO DE RECHERCHE","PHÒNG NGHIÊN CỨU","ONDERZOEKSLAB"],
+ "Research authors":["Auteurs de l’étude","Tác giả nghiên cứu","Onderzoekers"],
+ "All projects ↗":["Tous les projets ↗","Tất cả dự án ↗","Alle projecten ↗"],
+ "Scenarios":["Scénarios","Kịch bản","Scenario’s"],
+ "Pin comparison":["Épingler pour comparer","Ghim để so sánh","Vastzetten om te vergelijken"],
+ "Clear comparison":["Effacer la comparaison","Bỏ so sánh","Vergelijking wissen"],
+ "Saved → current":["Enregistré → actuel","Đã lưu → hiện tại","Opgeslagen → huidig"],
+ "Export CSV ↓":["Exporter en CSV ↓","Xuất CSV ↓","CSV exporteren ↓"],
+ "Save JSON ↓":["Enregistrer en JSON ↓","Lưu JSON ↓","JSON opslaan ↓"],
+ "Assumptions":["Hypothèses","Giả định","Aannames"],
+ "↺ Reset":["↺ Réinitialiser","↺ Đặt lại","↺ Herstellen"],
+ "Try this":["À vous de jouer","Hãy thử","Probeer dit"],
+ "Model, assumptions and limits":["Modèle, hypothèses et limites","Mô hình, giả định và giới hạn","Model, aannames en beperkingen"],
+ "View numerical results":["Afficher les résultats chiffrés","Xem kết quả dạng số","Numerieke resultaten bekijken"],
+ "Illustrative simulation · Synthetic inputs · Runs locally in your browser":["Simulation illustrative · Données synthétiques · Calcul dans votre navigateur","Mô phỏng minh họa · Dữ liệu giả lập · Chạy cục bộ trên trình duyệt","Illustratieve simulatie · Synthetische gegevens · Draait lokaal in uw browser"],
+ "Inspect the model ↗":["Voir le modèle ↗","Xem mô hình ↗","Model bekijken ↗"],
+ "When an LLM reuses a correction":["Quand un LLM réutilise une correction","Khi LLM dùng lại một chỉnh sửa","Wanneer een LLM een correctie hergebruikt"],
+ "Human oversight":["Supervision humaine","Giám sát của con người","Menselijk toezicht"],
+ "When does a useful correction break a previously correct answer?":["Quand une correction utile rend-elle fausse une réponse jusque-là correcte ?","Khi nào một chỉnh sửa hữu ích lại khiến câu trả lời vốn đúng trở thành sai?","Wanneer maakt een nuttige correctie een eerder goed antwoord fout?"],
+ "An assistant reads fictional accounts. A hint about expressing growth as a percentage can spoil a question asking for a change in points. Test how often the assistant should reuse stored hints on similar questions.":["Un assistant lit des comptes fictifs. Une consigne pour exprimer une croissance en pourcentage peut fausser une réponse demandant une variation en points. Testez à quelle fréquence l’assistant devrait réutiliser ses indications sur des questions similaires.","Một trợ lý đọc báo cáo tài chính giả định. Gợi ý biểu thị tăng trưởng theo phần trăm có thể làm sai câu trả lời cho câu hỏi về mức thay đổi tính bằng điểm. Hãy thử xem trợ lý nên dùng lại gợi ý đã lưu bao lâu một lần cho các câu hỏi tương tự.","Een assistent leest fictieve jaarrekeningen. Een hint om groei als percentage uit te drukken kan een antwoord op een vraag naar een verandering in punten bederven. Test hoe vaak de assistent opgeslagen hints moet hergebruiken bij vergelijkbare vragen."],
+ "Correction reuse in financial question answering. This HCLM-inspired exercise compares two rules that use the same benefit and penalty. Only one must also respect empirical limits on newly introduced errors.":["Réutilisation des corrections dans les réponses aux questions financières. Cet exercice inspiré de HCLM compare deux règles ayant le même gain et la même pénalité. Une seule impose aussi des limites empiriques aux nouvelles erreurs.","Tái sử dụng chỉnh sửa khi trả lời câu hỏi tài chính. Bài tập lấy cảm hứng từ HCLM so sánh hai quy tắc có cùng mức thưởng và phạt. Chỉ một quy tắc phải tuân thủ thêm các giới hạn thực nghiệm về lỗi mới phát sinh.","Hergebruik van correcties bij financiële vragen. Deze op HCLM gebaseerde oefening vergelijkt twee regels met dezelfde beloning en straf. Slechts één regel stelt ook empirische grenzen aan nieuw veroorzaakte fouten."],
+ "Penalty per new error":["Pénalité par nouvelle erreur","Mức phạt mỗi lỗi mới","Straf per nieuwe fout"],
+ "Overall error cap":["Plafond global d’erreurs","Giới hạn lỗi tổng thể","Algemene foutgrens"],
+ "Unit error cap":["Plafond d’erreurs d’unité","Giới hạn lỗi đơn vị","Grens voor eenheidsfouten"],
+ "Shifted question groups":["Groupes de questions modifiés","Nhóm câu hỏi bị thay đổi","Veranderde vraaggroepen"],
+ "of 10":["sur 10","trên 10","van 10"],
+ "Nonbinding caps":["Plafonds sans effet","Giới hạn không ràng buộc","Niet-bindende grenzen"],
+ "Binding caps":["Plafonds contraignants","Giới hạn ràng buộc","Bindende grenzen"],
+ "Transfer failure":["Échec du transfert","Chuyển giao thất bại","Mislukte overdracht"],
+ "Correct answers as more hints are admitted":["Réponses correctes selon le nombre d’indications admises","Số câu trả lời đúng khi tăng số gợi ý được dùng","Goede antwoorden bij meer toegelaten hints"],
+ "Questions receiving a hint":["Questions avec indication","Câu hỏi có gợi ý","Vragen met een hint"],
+ "Correct per 100":["Bonnes réponses sur 100","Số câu đúng trên 100","Juist per 100"],
+ "Score = fixes − penalty × new errors   •   Correct = 60 + fixes − new errors":["Score = corrections − pénalité × nouvelles erreurs   •   Réponses correctes = 60 + corrections − nouvelles erreurs","Điểm = số câu sửa đúng − mức phạt × lỗi mới   •   Số câu đúng = 60 + số câu sửa đúng − lỗi mới","Score = verbeteringen − straf × nieuwe fouten   •   Juist = 60 + verbeteringen − nieuwe fouten"],
+ "Each synthetic set has ten groups of ten questions ranked by hint similarity. Each group starts with six correct answers, including two of four unit questions. Choose how many leading groups get hints by maximising the calibration score. Ties favour fewer hints. The capped rule also limits new errors per 100 questions and per 40 unit questions.":["Chaque jeu simulé contient dix groupes de dix questions classées par similarité avec les indications. Au départ, chaque groupe compte six réponses correctes, dont deux sur quatre pour les unités. Maximisez le score d’étalonnage pour déterminer combien de groupes de tête reçoivent des indications. En cas d’égalité, retenez le moins d’indications possible. La règle plafonnée limite aussi les nouvelles erreurs sur les 100 questions et sur les 40 questions d’unité.","Mỗi bộ dữ liệu mô phỏng gồm mười nhóm, mỗi nhóm mười câu, xếp theo độ tương đồng với gợi ý. Ban đầu mỗi nhóm có sáu câu đúng, trong đó có hai trên bốn câu về đơn vị. Chọn số nhóm đầu nhận gợi ý sao cho điểm hiệu chỉnh cao nhất. Nếu bằng điểm, ưu tiên ít gợi ý hơn. Quy tắc có giới hạn còn khống chế số lỗi mới trên 100 câu và trên 40 câu về đơn vị.","Elke gesimuleerde set heeft tien groepen van tien vragen, gerangschikt naar gelijkenis met de hint. Elke groep begint met zes goede antwoorden, waaronder twee van de vier vragen over eenheden. Maximaliseer de kalibratiescore om te bepalen hoeveel groepen bovenaan hints krijgen. Kies bij gelijke scores voor minder hints. De begrensde regel beperkt ook de nieuwe fouten per 100 vragen en per 40 eenheidsvragen."],
+ "Apply the chosen rule unchanged to new reports. In each shifted group, starting with the most similar, reused hints fix no unit answers and break both previously correct unit answers. Other outcomes stay fixed. These are invented paired counts. Calibration caps cannot guarantee performance on new reports.":["Appliquez la règle choisie sans la modifier à de nouveaux rapports. Dans chaque groupe modifié, en commençant par le plus similaire, les indications réutilisées ne corrigent aucune réponse sur les unités et faussent les deux réponses jusque-là correctes sur les unités. Tous les autres résultats restent identiques. Ces décomptes appariés sont fictifs. Les plafonds d’étalonnage ne garantissent pas les résultats sur de nouveaux rapports.","Giữ nguyên quy tắc đã chọn khi áp dụng cho báo cáo mới. Trong từng nhóm thay đổi, bắt đầu từ nhóm tương đồng nhất, gợi ý cũ không sửa đúng được câu nào về đơn vị và làm sai cả hai câu về đơn vị vốn đúng. Các kết quả khác giữ nguyên. Đây là số liệu ghép cặp giả định. Giới hạn khi hiệu chỉnh không bảo đảm kết quả trên báo cáo mới.","Pas de gekozen regel ongewijzigd toe op nieuwe rapporten. In elke veranderde groep, te beginnen met de meest vergelijkbare, verbeteren de hergebruikte hints geen enkel antwoord over eenheden en maken ze beide eerder juiste antwoorden over eenheden fout. Alle overige uitkomsten blijven gelijk. De gepaarde aantallen zijn fictief. Kalibratiegrenzen garanderen geen prestaties op nieuwe rapporten."],
+ "Compare Binding caps and Transfer failure. Keep the calibration rules fixed. How many shifted groups can the chosen rule tolerate before it exceeds either limit?":["Comparez les plafonds contraignants et l’échec du transfert sans changer les règles d’étalonnage. Combien de groupes modifiés la règle choisie tolère-t-elle avant de dépasser l’une des limites ?","So sánh hai trường hợp giới hạn ràng buộc và chuyển giao thất bại. Giữ nguyên các quy tắc hiệu chỉnh. Quy tắc đã chọn chịu được bao nhiêu nhóm thay đổi trước khi vượt một trong hai giới hạn?","Vergelijk bindende grenzen en mislukte overdracht. Houd de kalibratieregels gelijk. Hoeveel veranderde groepen verdraagt de gekozen regel voordat een van de grenzen wordt overschreden?"],
+ "Hints admitted":["Indications admises","Gợi ý được dùng","Toegelaten hints"],
+ "Out of # questions":["Sur # questions","Trên # câu hỏi","Van # vragen"],
+ "Answers fixed":["Réponses corrigées","Số câu sửa đúng","Verbeterde antwoorden"],
+ "Wrong to correct on new reports":["De faux à correct sur les nouveaux rapports","Từ sai thành đúng trên báo cáo mới","Van fout naar goed op nieuwe rapporten"],
+ "New errors":["Nouvelles erreurs","Lỗi mới","Nieuwe fouten"],
+ "Correct to wrong on new reports":["De correct à faux sur les nouveaux rapports","Từ đúng thành sai trên báo cáo mới","Van goed naar fout op nieuwe rapporten"],
+ "Calibration":["Étalonnage","Hiệu chỉnh","Kalibratie"],
+ "New reports":["Nouveaux rapports","Báo cáo mới","Nieuwe rapporten"],
+ "No hints":["Sans indication","Không gợi ý","Geen hints"],
+ "The caps leave the selected rule unchanged":["Les plafonds ne changent pas la règle choisie","Các giới hạn không làm thay đổi quy tắc đã chọn","De grenzen veranderen de gekozen regel niet"],
+ "The caps reduce reuse and hold on new reports":["Les plafonds réduisent la réutilisation et restent respectés sur les nouveaux rapports","Các giới hạn giảm mức tái sử dụng và vẫn được tuân thủ trên báo cáo mới","De grenzen beperken hergebruik en worden ook op nieuwe rapporten nageleefd"],
+ "The chosen rule exceeds a cap on new reports":["La règle choisie dépasse un plafond sur les nouveaux rapports","Quy tắc đã chọn vượt một giới hạn trên báo cáo mới","De gekozen regel overschrijdt een grens op nieuwe rapporten"],
+ "Without caps, the rule admits # hints. With caps it admits #. On new reports # answers are correct. New errors affect #% overall and #% of unit questions.":["Sans plafonds, la règle admet # indications. Avec plafonds, elle en admet #. Sur les nouveaux rapports, # réponses sont correctes. Les nouvelles erreurs touchent # % des questions au total et # % des questions sur les unités.","Không có giới hạn, quy tắc cho phép dùng # gợi ý. Khi có giới hạn, con số này là #. Trên báo cáo mới có # câu trả lời đúng. Lỗi mới ảnh hưởng đến #% tổng số câu và #% số câu về đơn vị.","Zonder grenzen laat de regel # hints toe. Met grenzen zijn dat er #. Op nieuwe rapporten zijn # antwoorden juist. Nieuwe fouten treffen #% van alle vragen en #% van de eenheidsvragen."]
+};
+function t(value){
+ if(lang==='en'||typeof value!=='string')return value;
+ const slot=languages.indexOf(lang)-1;
+ if(Object.hasOwn(translations,value))return translations[value][slot];
+ const numbers=[];
+ const key=value.replace(/[−-]?\d+(?:\.\d+)?/g,n=>{numbers.push(n.replace('.',','));return '#'});
+ if(!Object.hasOwn(translations,key))return /[A-Za-z]/.test(value)?value:value.replace(/(\d)\.(?=\d)/g,'$1,');
+ let i=0;
+ return translations[key][slot].replace(/#/g,()=>numbers[i++]);
+}
+function translatedModel(){
+ const m={...base};
+ for(const k of ['area','title','question','description','reference','chart','formula','exercise','x','y'])m[k]=t(base[k]);
+ m.notes=base.notes.map(t);
+ m.controls=base.controls.map(([name,unit,...range])=>[t(name),t(unit),...range]);
+ m.presets=base.presets.map(([name,values])=>[t(name),values]);
+ m.run=values=>{
+  const r=base.run(values);
+  return {...r,metrics:r.metrics.map(row=>row.map(t)),lines:r.lines.map(([name,series])=>[t(name),series]),verdict:t(r.verdict),detail:t(r.detail)};
+ };
+ return m;
+}
+const labels=[...document.querySelectorAll('.tools .tag, .tools a:first-of-type, #csv, #json, aside h2, #reset, #try .kicker, details summary, footer span, footer a, .brand small')].map(el=>[el,el.textContent]);
+const credit=document.title.slice(document.title.indexOf(' · '));
+let vals=base.controls.map(c=>c[5]),last,pinned,model;
+function renderLanguage(code){
+ applyLanguage(code);
+ model=translatedModel();
+ document.title=model.title+credit;
+ document.querySelector('meta[name=description]').content=model.question;
+ for(const [el,label] of labels)el.textContent=t(label);
+ $('presets').setAttribute('aria-label',t('Scenarios'));
+ if(pinned)pinned=record(pinned.inputs.map(x=>x.value));
+
 for(const k of ['area','question','chart','formula','exercise','reference'])$(k).textContent=model[k];
 $('area').textContent=model.area+'   /   '+model.title;
 $('unit').textContent=model.y;$('scenario').textContent=model.description;
@@ -190,6 +307,10 @@ $('notes').innerHTML=model.notes.map(s=>'<p>'+esc(s)+'</p>').join('');
 $('sliders').innerHTML=model.controls.map(([name,u,min,max,step,v],i)=>
 '<label class="control"><span class="row"><span>'+esc(name)+'</span><output id="v'+i+'" for="c'+i+'"></output></span><input id="c'+i+'" aria-label="'+esc(name)+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"><span class="row ends"><span>'+fmt(min)+'</span><span>'+fmt(max)+'</span></span></label>').join('');
 $('presets').innerHTML=model.presets.map(([n],i)=>'<button data-preset="'+i+'">'+esc(n)+'</button>').join('');
+model.controls.forEach((c,i)=>$('c'+i).oninput=e=>{vals[i]=Number(e.target.value);refresh()});
+document.querySelectorAll('[data-preset]').forEach((el,i)=>el.onclick=()=>{vals=model.presets[i][1].slice();refresh()});
+refresh();
+}
 function graph({labels,lines}){
  const plot=$('plot'),W=Math.max(248,Math.floor(plot.clientWidth)),H=W<470?228:252;
  const all=lines.flatMap(a=>a[1]),min=Math.min(...all),max=Math.max(...all),range=(max-min)||Math.abs(max)||1;
@@ -205,7 +326,7 @@ function graph({labels,lines}){
  for(const t of ticks)svg+='<path d="M'+L+' '+Y(t)+'H'+R+'" stroke="'+(t===0?'#99acb7':'#dce5eb')+'"/>'+txt(L-9,Y(t)+4,fmt(t),'end');
  const n=Math.max(1,Math.min(labels.length-1,Math.floor((R-L)/Math.max(58,...labels.map(x=>fmt(x).length*8+9)))));
  for(let i=0;i<=n;i++){let j=Math.round(i*(labels.length-1)/n);svg+=txt(X(j),B+19,fmt(labels[j]))}
- svg+=txt((L+R)/2,H-3,model.x);
+ svg+=txt(W/2,H-3,model.x);
  lines.forEach(([_,ys],j)=>{
  const path=ys.map((y,i)=>(i?'L':'M')+X(i).toFixed(2)+' '+Y(y).toFixed(2)).join('');
  svg+='<path d="'+path+'" stroke="'+colours[j]+'" stroke-width="2.7" fill="none" stroke-linejoin="round" stroke-dasharray="'+['none','8 4','3 4'][j]+'"/>';
@@ -213,6 +334,8 @@ function graph({labels,lines}){
  });
  svg+='<path id="pointer" stroke="#778f9d" stroke-dasharray="3 3" fill="none"/></svg>';
  plot.innerHTML=svg+'<div id="tip" hidden></div>';
+ const axis=plot.querySelector('text:last-of-type');
+ if(axis&&axis.getComputedTextLength()>W-10){axis.setAttribute('textLength',W-10);axis.setAttribute('lengthAdjust','spacingAndGlyphs')}
  $('legend').innerHTML=lines.map(([s],i)=>'<span><i style="border-color:'+colours[i]+';border-bottom-style:'+['solid','dashed','dotted'][i]+'"></i>'+esc(s)+'</span>').join('');
  plot.onpointermove=e=>{
  const x=(e.clientX-plot.getBoundingClientRect().left)*W/plot.clientWidth,i=Math.round(Math.max(0,Math.min(1,(x-L)/(R-L)))*(labels.length-1));
@@ -223,25 +346,23 @@ function graph({labels,lines}){
  plot.onpointerleave=()=>{$('tip').hidden=true;$('pointer').removeAttribute('d')};
 }
 function rows(r){return [[model.x,...r.lines.map(x=>x[0])],...r.labels.map((v,i)=>[v,...r.lines.map(x=>x[1][i])])]}
-function record(){return {inputs:model.controls.map((c,i)=>({name:c[0],value:vals[i],unit:c[1]})),result:last}}
+function record(values=vals){return {inputs:model.controls.map((c,i)=>({name:c[0],value:values[i],unit:c[1]})),result:model.run(values.slice())}}
 function refresh(){
  last=model.run(vals.slice());
  model.controls.forEach((c,i)=>{$('v'+i).textContent=withUnit(vals[i],c[1]);$('c'+i).value=vals[i]});
  document.querySelectorAll('[data-preset]').forEach((el,i)=>el.setAttribute('aria-pressed',String(model.presets[i][1].every((v,k)=>v===vals[k]))));
  $('metrics').innerHTML=last.metrics.map(([s,n,t])=>'<div class="card"><strong>'+esc(s)+'</strong><b>'+esc(n)+'</b><small>'+esc(t)+'</small></div>').join('');
  for(const k of ['verdict','detail'])$(k).textContent=last[k];
- $('pinned').hidden=!pinned;$('pin').textContent=pinned?'Clear comparison':'Pin comparison';
- if(pinned)$('pinned').innerHTML='<b>Saved → current</b> &nbsp; '+last.metrics.map(([n,v],i)=>esc(n)+' '+esc(pinned.result.metrics[i][1])+' → '+esc(v)).join(' &nbsp; · &nbsp; ')+'<div>'+pinned.inputs.map(({name,value,unit},i)=>esc(name)+' '+withUnit(value,unit)+(value===vals[i]?'':' → '+withUnit(vals[i],unit))).join(' &nbsp; · &nbsp; ')+'</div>';
+ $('pinned').hidden=!pinned;$('pin').textContent=t(pinned?'Clear comparison':'Pin comparison');
+ if(pinned)$('pinned').innerHTML='<b>'+t('Saved → current')+'</b> &nbsp; '+last.metrics.map(([n,v],i)=>esc(n)+' '+esc(pinned.result.metrics[i][1])+' → '+esc(v)).join(' &nbsp; · &nbsp; ')+'<div>'+pinned.inputs.map(({name,value,unit},i)=>esc(name)+' '+withUnit(value,unit)+(value===vals[i]?'':' → '+withUnit(vals[i],unit))).join(' &nbsp; · &nbsp; ')+'</div>';
  $('data').innerHTML='<table>'+rows(last).map((row,i)=>'<tr>'+row.map(x=>i?'<td>'+fmt(x)+'</td>':'<th>'+esc(x)+'</th>').join('')+'</tr>').join('')+'</table>';
  graph(last);
 }
-model.controls.forEach((c,i)=>$('c'+i).oninput=e=>{vals[i]=Number(e.target.value);refresh()});
-document.querySelectorAll('[data-preset]').forEach((el,i)=>el.onclick=()=>{vals=model.presets[i][1].slice();refresh()});
 $('reset').onclick=()=>{pinned=null;vals=model.controls.map(c=>c[5]);refresh()};
 $('pin').onclick=()=>{pinned=pinned?null:record();refresh()};
 function save(data,ext,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.download='llm-correction-lab.'+ext;a.href=u;a.click();setTimeout(()=>URL.revokeObjectURL(u),1200)}
 $('csv').onclick=()=>save(rows(last).map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n'),'csv','text/csv');
 $('json').onclick=()=>save(JSON.stringify({model:model.title,simulation:true,version:1,formula:model.formula,assumptions:model.notes,pinned:pinned||null,current:record()},null,2),'json','application/json');
-window.addEventListener('resize',()=>graph(last));refresh();
-})();
+window.addEventListener('resize',()=>graph(last));renderLanguage(lang);
+})(model);
 </script></body></html>

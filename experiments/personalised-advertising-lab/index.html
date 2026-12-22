@@ -76,10 +76,22 @@ td,th{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line)}
 @media(max-width:940px){.grid{grid-template-columns:275px minmax(0,1fr);gap:12px}.panel{padding:17px}.card{padding:12px}.cards{gap:6px}}
 @media(max-width:790px){.grid{display:block}.controls{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}.control{padding:10px 0}.control:nth-child(3){border:none}#try{margin:12px 0}.tools .tag{display:none}.buttons{gap:5px}button{padding:9px 11px}.toolbar{margin-top:16px}.tools{gap:10px}}
 @media(max-width:540px){.wrap{width:93%}.panel{padding:15px}.brand{font-size:14px;gap:9px}.brand small{font-size:10px}.brand svg{height:32px;width:32px}.tools a:first-of-type{display:none}main{padding-top:18px}.controls{column-gap:16px}.control .row:first-child{display:block}.control output{padding:0;display:block;text-align:left}.control{font-size:12px}.card small{font-size:11px}.card strong{font-size:12px;line-height:1.2;display:block}.cards{gap:5px}.card{padding:10px}.card b{font-size:19px}.charthead{display:block}.conclusion{padding:16px}#scenario{font-size:14px}.buttons button{font-size:12px;padding:8px}#try{font-size:13px}.control input{margin-top:2px}}
+
+#lab-language{border-radius:8px;background:#fff;color:#143447;border:1px solid #aac5cf;padding:8px 10px;font:600 14px/1.35 system-ui,sans-serif;cursor:pointer}
+#lab-language:focus-visible{outline:3px solid #f5b04a;outline-offset:3px}
+
+nav,footer{flex-wrap:wrap}
+.brand,.legend span,.control,.card,.panel,aside,.grid>*{min-width:0}
+.card,.control,.legend,#tip,#formula,button,h1,h2,.kicker{overflow-wrap:anywhere;hyphens:auto}
+.control output{flex-shrink:0;max-width:48%}
+.control input{min-width:0}
+.legend i{flex:none}
+@media(max-width:940px){.tools{gap:12px}.tools .tag{display:none}.control .row:first-child{flex-wrap:wrap}.control output{max-width:none;padding-left:0}}
+@media(max-width:620px){nav{gap:10px}.tools{justify-content:space-between;width:100%}.tools a:first-of-type{display:inline}.tools{gap:6px}.cards{grid-template-columns:1fr}.card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px}.card small{grid-column:1}.card b{grid-column:2;grid-row:1/3;max-width:42vw;text-align:right}.control output{max-width:none}footer{gap:10px}}
 </style>
 </head>
 <body>
-<header><nav class="wrap"><div class="brand"><svg viewBox="0 0 42 42" aria-hidden="true"><rect x="1" y="1" width="40" height="40" rx="12" fill="#204860"/><path d="M7 29L15 17L23 24L34 11M7 35H35" stroke="#90ecd6" stroke-width="2.4" fill="none"/><circle cx="23" cy="24" r="3" fill="white"/><circle cx="34" cy="11" r="3" fill="#90ecd6"/></svg><div>Kim Phuc Tran<small>ENSAIT · Université de Lille · GEMTEX</small></div></div><div class="tools"><span class="tag">RESEARCH LAB</span><a href="https://sites.google.com/view/kim-phuc-tran#h.sgnovtza0enc">All projects ↗</a><a href="https://github.com/kimphuctran/chatbot-premise-lab/tree/master/experiments/personalised-advertising-lab">GitHub ↗</a></div></nav></header>
+<header><nav class="wrap"><div class="brand"><svg viewBox="0 0 42 42" aria-hidden="true"><rect x="1" y="1" width="40" height="40" rx="12" fill="#204860"/><path d="M7 29L15 17L23 24L34 11M7 35H35" stroke="#90ecd6" stroke-width="2.4" fill="none"/><circle cx="23" cy="24" r="3" fill="white"/><circle cx="34" cy="11" r="3" fill="#90ecd6"/></svg><div>Kim Phuc Tran<small>ENSAIT · Université de Lille · GEMTEX</small></div></div><div class="tools"><select id="lab-language" aria-label="Language"><option lang="en" value="en">English</option><option lang="fr" value="fr">Français</option><option lang="vi" value="vi">Tiếng Việt</option><option lang="nl" value="nl">Nederlands</option></select><span class="tag">RESEARCH LAB</span><a href="https://sites.google.com/view/kim-phuc-tran#h.sgnovtza0enc">All projects ↗</a><a href="https://github.com/kimphuctran/chatbot-premise-lab/tree/master/experiments/personalised-advertising-lab">GitHub ↗</a></div></nav></header>
 <main class="wrap">
 <div class="kicker" id="area"></div><h1 id="question"></h1><p id="scenario"></p>
 <div class="toolbar"><div class="buttons" id="presets" role="group" aria-label="Scenarios"></div><div class="buttons"><button id="pin" class="strong">Pin comparison</button><button id="csv">Export CSV ↓</button><button id="json">Save JSON ↓</button></div></div>
@@ -168,14 +180,126 @@ if(typeof module!=='undefined')module.exports=model;
 
 </script>
 <script>
-(()=>{
+((base)=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const fmt=x=>typeof x==='number'?x!==0&&Math.abs(x)<0.001?x.toExponential(2):x.toLocaleString('en-GB',{maximumFractionDigits:4}):String(x);
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const languages=['en','fr','vi','nl'], storageKey='kpt-lab-language';
+const picker=document.getElementById('lab-language');
+const requested=new URLSearchParams(location.search).get('lang');
+let preferred;
+try{preferred=localStorage.getItem(storageKey)}catch{}
+let lang=[requested,preferred,'en'].find(code=>languages.includes(code));
+function applyLanguage(code){
+ lang=code;
+ document.documentElement.lang=lang;
+ picker.value=lang;
+ picker.setAttribute('aria-label',t('Language'));
+ try{localStorage.setItem(storageKey,lang)}catch{}
+}
+picker.onchange=()=>{
+ const next=picker.value;
+ try{const u=new URL(location.href);u.searchParams.set('lang',next);history.replaceState(history.state,'',u)}catch{}
+ renderLanguage(next);
+};
+const fmt=x=>typeof x==='number'?x!==0&&Math.abs(x)<0.001?x.toExponential(2):x.toLocaleString(({en:'en-GB',fr:'fr-FR',vi:'vi-VN',nl:'nl-NL'})[lang],{maximumFractionDigits:4}):String(x);
 const withUnit=(x,u)=>fmt(x)+(u==='%'?u:u?' '+u:'');
 const colours=['var(--a)','var(--b)','var(--c)'];
-let vals=model.controls.map(c=>c[5]),last,pinned;
+// Display strings are kept separate from the model and its numeric arrays.
+// Each entry gives the French, Vietnamese and Dutch versions, in that order.
+const translations={
+ "Language":["Langue","Ngôn ngữ","Taal"],
+ "RESEARCH LAB":["LABO DE RECHERCHE","PHÒNG NGHIÊN CỨU","ONDERZOEKSLAB"],
+ "Research authors":["Auteurs de l’étude","Tác giả nghiên cứu","Onderzoekers"],
+ "All projects ↗":["Tous les projets ↗","Tất cả dự án ↗","Alle projecten ↗"],
+ "Scenarios":["Scénarios","Kịch bản","Scenario’s"],
+ "Pin comparison":["Épingler pour comparer","Ghim để so sánh","Vastzetten om te vergelijken"],
+ "Clear comparison":["Effacer la comparaison","Bỏ so sánh","Vergelijking wissen"],
+ "Saved → current":["Enregistré → actuel","Đã lưu → hiện tại","Opgeslagen → huidig"],
+ "Export CSV ↓":["Exporter en CSV ↓","Xuất CSV ↓","CSV exporteren ↓"],
+ "Save JSON ↓":["Enregistrer en JSON ↓","Lưu JSON ↓","JSON opslaan ↓"],
+ "Assumptions":["Hypothèses","Giả định","Aannames"],
+ "↺ Reset":["↺ Réinitialiser","↺ Đặt lại","↺ Herstellen"],
+ "Try this":["À vous de jouer","Hãy thử","Probeer dit"],
+ "Model, assumptions and limits":["Modèle, hypothèses et limites","Mô hình, giả định và giới hạn","Model, aannames en beperkingen"],
+ "View numerical results":["Afficher les résultats chiffrés","Xem kết quả dạng số","Numerieke resultaten bekijken"],
+ "Illustrative simulation · Synthetic inputs · Runs locally in your browser":["Simulation illustrative · Données synthétiques · Calcul dans votre navigateur","Mô phỏng minh họa · Dữ liệu giả lập · Chạy cục bộ trên trình duyệt","Illustratieve simulatie · Synthetische gegevens · Draait lokaal in uw browser"],
+ "Inspect the model ↗":["Voir le modèle ↗","Xem mô hình ↗","Model bekijken ↗"],
+ "AI advertising and audience response":["Publicité par IA et réaction du public","Quảng cáo bằng AI và phản ứng của người xem","AI-reclame en publieksreacties"],
+ "Marketing analytics":["Analyse marketing","Phân tích tiếp thị","Marketinganalyse"],
+ "Does a higher average rating mean most people prefer the new ad?":["Une meilleure note moyenne signifie-t-elle que la majorité préfère la nouvelle publicité ?","Điểm trung bình cao hơn có nghĩa là đa số thích quảng cáo mới hơn không?","Betekent een hoger gemiddeld cijfer dat de meeste mensen de nieuwe reclame verkiezen?"],
+ "A team tests a generic and an AI-personalised ad for the same travel bag. Two matched panels see the ads in opposite orders. Compare first impressions with the ratings people give after seeing both.":["Une équipe teste deux publicités pour le même sac de voyage, l’une générique et l’autre personnalisée par IA. Deux panels appariés les voient dans des ordres inverses. Comparez les premières impressions aux notes données après avoir vu les deux publicités.","Một nhóm thử nghiệm quảng cáo đại trà và quảng cáo cá nhân hóa bằng AI cho cùng một chiếc túi du lịch. Hai nhóm người xem tương đồng xem hai quảng cáo theo thứ tự ngược nhau. Hãy so sánh ấn tượng ban đầu với điểm đánh giá sau khi xem cả hai.","Een team test een algemene en een door AI gepersonaliseerde reclame voor dezelfde reistas. Twee vergelijkbare panels zien de reclames in omgekeerde volgorde. Vergelijk de eerste indrukken met de beoordelingen nadat beide reclames zijn vertoond."],
+ "Evaluating AI-personalised advertising. The exercise separates the magnitude of a rating change, the fraction of people who prefer one message and the sensitivity of the comparison to presentation order.":["Évaluation de la publicité personnalisée par IA. L’exercice distingue l’ampleur de la variation de note, la part du public préférant un message et la sensibilité de la comparaison à l’ordre de présentation.","Đánh giá quảng cáo cá nhân hóa bằng AI. Bài tập phân biệt độ lớn thay đổi điểm, tỷ lệ người thích một thông điệp hơn và mức độ nhạy của kết quả so sánh với thứ tự trình chiếu.","Beoordeling van door AI gepersonaliseerde reclame. De oefening onderscheidt de grootte van de scoreverandering, het aandeel mensen dat een boodschap verkiest en de gevoeligheid van de vergelijking voor de presentatievolgorde."],
+ "Receptive audience":["Public réceptif","Người xem đón nhận tích cực","Ontvankelijk publiek"],
+ "Gain for receptive group":["Gain du groupe réceptif","Điểm tăng ở nhóm đón nhận tích cực","Winst voor ontvankelijke groep"],
+ "pts":["pts","điểm","pt"],
+ "Second ad bonus":["Bonus de la deuxième publicité","Điểm cộng cho quảng cáo thứ hai","Bonus voor tweede reclame"],
+ "Generic ad shown first":["Publicité générique en premier","Quảng cáo đại trà chiếu trước","Algemene reclame eerst"],
+ "Strong minority":["Minorité enthousiaste","Thiểu số rất ưa thích","Enthousiaste minderheid"],
+ "Broad appeal":["Large attrait","Sức hút rộng rãi","Brede aantrekkingskracht"],
+ "Order reversal":["Ordre inversé","Đảo thứ tự","Omgekeerde volgorde"],
+ "How the test design changes the rating gap":["Effet du protocole sur l’écart de notes","Thiết kế thử nghiệm ảnh hưởng đến chênh lệch điểm ra sao","Hoe de testopzet het scoreverschil beïnvloedt"],
+ "Audience seeing the generic ad first (%)":["Public voyant la publicité générique en premier (%)","Người xem quảng cáo đại trà trước (%)","Publiek dat de algemene reclame eerst ziet (%)"],
+ "Rating points":["Points de notation","Điểm đánh giá","Beoordelingspunten"],
+ "First exposure Δ = r × gain − (0.8 − r)   •   Paired mean = Δ + (2g − 1) × bonus":["Première exposition Δ = r × gain − (0,8 − r)   •   Moyenne appariée = Δ + (2g − 1) × bonus","Lần xem đầu Δ = r × điểm tăng − (0,8 − r)   •   Trung bình ghép cặp = Δ + (2g − 1) × điểm cộng","Eerste vertoning Δ = r × winst − (0,8 − r)   •   Gepaard gemiddelde = Δ + (2g − 1) × bonus"],
+ "Each synthetic panel has the same mix. Everyone gives the generic ad 4 out of 10 at first exposure. For the personalised ad, fraction r gains the specified points, 20% stay neutral and the remainder lose one point. Either ad receives the same bonus when shown second.":["Chaque panel simulé a la même composition. À la première exposition, tous donnent 4 sur 10 à la publicité générique. Pour la publicité personnalisée, la fraction r gagne le nombre de points indiqué, 20 % gardent la même note et les autres perdent un point. Les deux publicités bénéficient du même bonus en deuxième position.","Hai nhóm mô phỏng có cùng cơ cấu. Khi xem lần đầu, mọi người cho quảng cáo đại trà 4 trên 10 điểm. Với quảng cáo cá nhân hóa, tỷ lệ r tăng số điểm đã đặt, 20% giữ nguyên và số còn lại giảm một điểm. Quảng cáo nào chiếu thứ hai cũng được cộng số điểm như nhau.","Elk gesimuleerd panel heeft dezelfde samenstelling. Bij de eerste vertoning geeft iedereen de algemene reclame 4 op 10. Voor de gepersonaliseerde reclame geeft een fractie r het opgegeven aantal punten extra, blijft 20% neutraal en geeft de rest één punt minder. Beide reclames krijgen dezelfde bonus als ze als tweede verschijnen."],
+ "Fraction g weights the generic-first panel. Preference means a strictly higher rating within a pair. Ties stay in the denominator. The first-exposure comparison uses the two separate panels even at the endpoints. Ratings alone cannot establish purchases or revenue.":["La fraction g pondère le panel voyant la publicité générique en premier. La préférence exige une note strictement supérieure au sein de la paire. Les égalités restent au dénominateur. Même aux extrêmes, la première exposition est comparée entre deux panels distincts. Les notes seules ne permettent pas de conclure sur les achats ou le chiffre d’affaires.","Tỷ lệ g là trọng số của nhóm xem quảng cáo đại trà trước. Chỉ tính là ưa thích hơn khi điểm trong cùng cặp cao hơn hẳn. Các trường hợp bằng điểm vẫn nằm trong mẫu số. So sánh lần xem đầu dùng hai nhóm riêng biệt ngay cả ở hai mức biên. Chỉ dựa vào điểm đánh giá thì chưa thể kết luận về mua hàng hay doanh thu.","Fractie g weegt het panel dat de algemene reclame eerst ziet. Voorkeur betekent een strikt hogere score binnen een paar. Gelijke scores blijven in de noemer. Ook aan de uitersten gebruikt de vergelijking van eerste indrukken twee aparte panels. Beoordelingen alleen bewijzen geen aankopen of omzet."],
+ "In Order reversal, change the share seeing the generic ad first from 80% to 20%. Which comparison changes sign? Now remove the second ad bonus.":["Dans le scénario d’ordre inversé, faites passer de 80 % à 20 % la part du public voyant la publicité générique en premier. Quel écart change de signe ? Supprimez ensuite le bonus de la deuxième publicité.","Trong kịch bản đảo thứ tự, giảm tỷ lệ xem quảng cáo đại trà trước từ 80% xuống 20%. Chênh lệch nào đổi dấu? Sau đó bỏ điểm cộng cho quảng cáo thứ hai.","Verlaag bij de omgekeerde volgorde het aandeel dat de algemene reclame eerst ziet van 80% naar 20%. Welk verschil verandert van teken? Haal nu de bonus voor de tweede reclame weg."],
+ "Paired mean gap":["Écart moyen apparié","Chênh lệch trung bình ghép cặp","Gemiddeld gepaard verschil"],
+ "Personalised minus generic, in points":["Personnalisée moins générique, en points","Điểm cá nhân hóa trừ điểm đại trà","Gepersonaliseerd min algemeen, in punten"],
+ "Prefer personalised":["Préfèrent la publicité personnalisée","Thích quảng cáo cá nhân hóa hơn","Voorkeur voor gepersonaliseerd"],
+ "Strictly higher paired rating":["Note strictement supérieure dans la paire","Điểm cao hơn trong cùng cặp","Strikt hogere score binnen het paar"],
+ "Order effect":["Effet de l’ordre","Hiệu ứng thứ tự","Volgorde-effect"],
+ "# pts":["# pts","# điểm","# pt"],
+ "Gap between the two panel means":["Écart entre les moyennes des deux panels","Chênh lệch điểm trung bình giữa hai nhóm","Verschil tussen beide panelgemiddelden"],
+ "Paired mean":["Moyenne appariée","Trung bình ghép cặp","Gepaard gemiddelde"],
+ "First exposure":["Première exposition","Lần xem đầu","Eerste vertoning"],
+ "Equal ratings":["Notes égales","Bằng điểm","Gelijke scores"],
+ "A higher mean without a majority for the personalised ad":["Meilleure moyenne sans majorité pour la publicité personnalisée","Quảng cáo cá nhân hóa có điểm trung bình cao hơn nhưng không được đa số ưa thích","Hoger gemiddelde zonder meerderheid voor de gepersonaliseerde reclame"],
+ "A majority prefers the personalised ad":["La majorité préfère la publicité personnalisée","Đa số thích quảng cáo cá nhân hóa hơn","De meerderheid verkiest de gepersonaliseerde reclame"],
+ "The pooled and first-exposure gaps have opposite signs":["L’écart global et celui de la première exposition sont de signes opposés","Chênh lệch gộp và chênh lệch ở lần xem đầu trái dấu","Het gecombineerde verschil en dat bij eerste vertoning hebben tegengestelde tekens"],
+ "A majority prefers the generic ad":["La majorité préfère la publicité générique","Đa số thích quảng cáo đại trà hơn","De meerderheid verkiest de algemene reclame"],
+ "A higher mean without a majority for the generic ad":["Meilleure moyenne sans majorité pour la publicité générique","Quảng cáo đại trà có điểm trung bình cao hơn nhưng không được đa số ưa thích","Hoger gemiddelde zonder meerderheid voor de algemene reclame"],
+ "The average ratings are level":["Les notes moyennes sont égales","Điểm trung bình bằng nhau","De gemiddelde scores zijn gelijk"],
+ "The mean gap is +# when the generic ad comes first and +# in the reverse order. First impressions alone give +#. In the weighted audience, #% prefer generic and #% tie.":["L’écart moyen est de +# quand la publicité générique passe en premier et de +# dans l’ordre inverse. Les premières impressions seules donnent +#. Après pondération, # % préfèrent la publicité générique et # % donnent la même note.","Chênh lệch trung bình là +# khi quảng cáo đại trà chiếu trước và +# khi đảo thứ tự. Nếu chỉ xét ấn tượng đầu tiên, chênh lệch là +#. Sau khi áp dụng trọng số, #% thích quảng cáo đại trà hơn và #% cho điểm bằng nhau.","Het gemiddelde verschil is +# als de algemene reclame eerst komt en +# bij de omgekeerde volgorde. Alleen de eerste indrukken geven +#. Na weging verkiest #% de algemene reclame en geeft #% gelijke scores."],
+ "The mean gap is +# when the generic ad comes first and # in the reverse order. First impressions alone give #. In the weighted audience, #% prefer generic and #% tie.":["L’écart moyen est de +# quand la publicité générique passe en premier et de # dans l’ordre inverse. Les premières impressions seules donnent #. Après pondération, # % préfèrent la publicité générique et # % donnent la même note.","Chênh lệch trung bình là +# khi quảng cáo đại trà chiếu trước và # khi đảo thứ tự. Nếu chỉ xét ấn tượng đầu tiên, chênh lệch là #. Sau khi áp dụng trọng số, #% thích quảng cáo đại trà hơn và #% cho điểm bằng nhau.","Het gemiddelde verschil is +# als de algemene reclame eerst komt en # bij de omgekeerde volgorde. Alleen de eerste indrukken geven #. Na weging verkiest #% de algemene reclame en geeft #% gelijke scores."],
+ "The mean gap is # when the generic ad comes first and # in the reverse order. First impressions alone give #. In the weighted audience, #% prefer generic and #% tie.":["L’écart moyen est de # quand la publicité générique passe en premier et de # dans l’ordre inverse. Les premières impressions seules donnent #. Après pondération, # % préfèrent la publicité générique et # % donnent la même note.","Chênh lệch trung bình là # khi quảng cáo đại trà chiếu trước và # khi đảo thứ tự. Nếu chỉ xét ấn tượng đầu tiên, chênh lệch là #. Sau khi áp dụng trọng số, #% thích quảng cáo đại trà hơn và #% cho điểm bằng nhau.","Het gemiddelde verschil is # als de algemene reclame eerst komt en # bij de omgekeerde volgorde. Alleen de eerste indrukken geven #. Na weging verkiest #% de algemene reclame en geeft #% gelijke scores."],
+ "The mean gap is +# when the generic ad comes first and # in the reverse order. First impressions alone give +#. In the weighted audience, #% prefer generic and #% tie.":["L’écart moyen est de +# quand la publicité générique passe en premier et de # dans l’ordre inverse. Les premières impressions seules donnent +#. Après pondération, # % préfèrent la publicité générique et # % donnent la même note.","Chênh lệch trung bình là +# khi quảng cáo đại trà chiếu trước và # khi đảo thứ tự. Nếu chỉ xét ấn tượng đầu tiên, chênh lệch là +#. Sau khi áp dụng trọng số, #% thích quảng cáo đại trà hơn và #% cho điểm bằng nhau.","Het gemiddelde verschil is +# als de algemene reclame eerst komt en # bij de omgekeerde volgorde. Alleen de eerste indrukken geven +#. Na weging verkiest #% de algemene reclame en geeft #% gelijke scores."]
+};
+function t(value){
+ if(lang==='en'||typeof value!=='string')return value;
+ const slot=languages.indexOf(lang)-1;
+ if(Object.hasOwn(translations,value))return translations[value][slot];
+ const numbers=[];
+ const key=value.replace(/[−-]?\d+(?:\.\d+)?/g,n=>{numbers.push(n.replace('.',','));return '#'});
+ if(!Object.hasOwn(translations,key))return /[A-Za-z]/.test(value)?value:value.replace(/(\d)\.(?=\d)/g,'$1,');
+ let i=0;
+ return translations[key][slot].replace(/#/g,()=>numbers[i++]);
+}
+function translatedModel(){
+ const m={...base};
+ for(const k of ['area','title','question','description','reference','chart','formula','exercise','x','y'])m[k]=t(base[k]);
+ m.notes=base.notes.map(t);
+ m.controls=base.controls.map(([name,unit,...range])=>[t(name),t(unit),...range]);
+ m.presets=base.presets.map(([name,values])=>[t(name),values]);
+ m.run=values=>{
+  const r=base.run(values);
+  return {...r,metrics:r.metrics.map(row=>row.map(t)),lines:r.lines.map(([name,series])=>[t(name),series]),verdict:t(r.verdict),detail:t(r.detail)};
+ };
+ return m;
+}
+const labels=[...document.querySelectorAll('.tools .tag, .tools a:first-of-type, #csv, #json, aside h2, #reset, #try .kicker, details summary, footer span, footer a, .brand small')].map(el=>[el,el.textContent]);
+const credit=document.title.slice(document.title.indexOf(' · '));
+let vals=base.controls.map(c=>c[5]),last,pinned,model;
+function renderLanguage(code){
+ applyLanguage(code);
+ model=translatedModel();
+ document.title=model.title+credit;
+ document.querySelector('meta[name=description]').content=model.question;
+ for(const [el,label] of labels)el.textContent=t(label);
+ $('presets').setAttribute('aria-label',t('Scenarios'));
+ if(pinned)pinned=record(pinned.inputs.map(x=>x.value));
+
 for(const k of ['area','question','chart','formula','exercise','reference'])$(k).textContent=model[k];
 $('area').textContent=model.area+'   /   '+model.title;
 $('unit').textContent=model.y;$('scenario').textContent=model.description;
@@ -183,6 +307,10 @@ $('notes').innerHTML=model.notes.map(s=>'<p>'+esc(s)+'</p>').join('');
 $('sliders').innerHTML=model.controls.map(([name,u,min,max,step,v],i)=>
 '<label class="control"><span class="row"><span>'+esc(name)+'</span><output id="v'+i+'" for="c'+i+'"></output></span><input id="c'+i+'" aria-label="'+esc(name)+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"><span class="row ends"><span>'+fmt(min)+'</span><span>'+fmt(max)+'</span></span></label>').join('');
 $('presets').innerHTML=model.presets.map(([n],i)=>'<button data-preset="'+i+'">'+esc(n)+'</button>').join('');
+model.controls.forEach((c,i)=>$('c'+i).oninput=e=>{vals[i]=Number(e.target.value);refresh()});
+document.querySelectorAll('[data-preset]').forEach((el,i)=>el.onclick=()=>{vals=model.presets[i][1].slice();refresh()});
+refresh();
+}
 function graph({labels,lines}){
  const plot=$('plot'),W=Math.max(248,Math.floor(plot.clientWidth)),H=W<470?228:252;
  const all=lines.flatMap(a=>a[1]),min=Math.min(...all),max=Math.max(...all),range=(max-min)||Math.abs(max)||1;
@@ -198,7 +326,7 @@ function graph({labels,lines}){
  for(const t of ticks)svg+='<path d="M'+L+' '+Y(t)+'H'+R+'" stroke="'+(t===0?'#99acb7':'#dce5eb')+'"/>'+txt(L-9,Y(t)+4,fmt(t),'end');
  const n=Math.max(1,Math.min(labels.length-1,Math.floor((R-L)/Math.max(58,...labels.map(x=>fmt(x).length*8+9)))));
  for(let i=0;i<=n;i++){let j=Math.round(i*(labels.length-1)/n);svg+=txt(X(j),B+19,fmt(labels[j]))}
- svg+=txt((L+R)/2,H-3,model.x);
+ svg+=txt(W/2,H-3,model.x);
  lines.forEach(([_,ys],j)=>{
  const path=ys.map((y,i)=>(i?'L':'M')+X(i).toFixed(2)+' '+Y(y).toFixed(2)).join('');
  svg+='<path d="'+path+'" stroke="'+colours[j]+'" stroke-width="2.7" fill="none" stroke-linejoin="round" stroke-dasharray="'+['none','8 4','3 4'][j]+'"/>';
@@ -206,6 +334,8 @@ function graph({labels,lines}){
  });
  svg+='<path id="pointer" stroke="#778f9d" stroke-dasharray="3 3" fill="none"/></svg>';
  plot.innerHTML=svg+'<div id="tip" hidden></div>';
+ const axis=plot.querySelector('text:last-of-type');
+ if(axis&&axis.getComputedTextLength()>W-10){axis.setAttribute('textLength',W-10);axis.setAttribute('lengthAdjust','spacingAndGlyphs')}
  $('legend').innerHTML=lines.map(([s],i)=>'<span><i style="border-color:'+colours[i]+';border-bottom-style:'+['solid','dashed','dotted'][i]+'"></i>'+esc(s)+'</span>').join('');
  plot.onpointermove=e=>{
  const x=(e.clientX-plot.getBoundingClientRect().left)*W/plot.clientWidth,i=Math.round(Math.max(0,Math.min(1,(x-L)/(R-L)))*(labels.length-1));
@@ -216,25 +346,23 @@ function graph({labels,lines}){
  plot.onpointerleave=()=>{$('tip').hidden=true;$('pointer').removeAttribute('d')};
 }
 function rows(r){return [[model.x,...r.lines.map(x=>x[0])],...r.labels.map((v,i)=>[v,...r.lines.map(x=>x[1][i])])]}
-function record(){return {inputs:model.controls.map((c,i)=>({name:c[0],value:vals[i],unit:c[1]})),result:last}}
+function record(values=vals){return {inputs:model.controls.map((c,i)=>({name:c[0],value:values[i],unit:c[1]})),result:model.run(values.slice())}}
 function refresh(){
  last=model.run(vals.slice());
  model.controls.forEach((c,i)=>{$('v'+i).textContent=withUnit(vals[i],c[1]);$('c'+i).value=vals[i]});
  document.querySelectorAll('[data-preset]').forEach((el,i)=>el.setAttribute('aria-pressed',String(model.presets[i][1].every((v,k)=>v===vals[k]))));
  $('metrics').innerHTML=last.metrics.map(([s,n,t])=>'<div class="card"><strong>'+esc(s)+'</strong><b>'+esc(n)+'</b><small>'+esc(t)+'</small></div>').join('');
  for(const k of ['verdict','detail'])$(k).textContent=last[k];
- $('pinned').hidden=!pinned;$('pin').textContent=pinned?'Clear comparison':'Pin comparison';
- if(pinned)$('pinned').innerHTML='<b>Saved → current</b> &nbsp; '+last.metrics.map(([n,v],i)=>esc(n)+' '+esc(pinned.result.metrics[i][1])+' → '+esc(v)).join(' &nbsp; · &nbsp; ')+'<div>'+pinned.inputs.map(({name,value,unit},i)=>esc(name)+' '+withUnit(value,unit)+(value===vals[i]?'':' → '+withUnit(vals[i],unit))).join(' &nbsp; · &nbsp; ')+'</div>';
+ $('pinned').hidden=!pinned;$('pin').textContent=t(pinned?'Clear comparison':'Pin comparison');
+ if(pinned)$('pinned').innerHTML='<b>'+t('Saved → current')+'</b> &nbsp; '+last.metrics.map(([n,v],i)=>esc(n)+' '+esc(pinned.result.metrics[i][1])+' → '+esc(v)).join(' &nbsp; · &nbsp; ')+'<div>'+pinned.inputs.map(({name,value,unit},i)=>esc(name)+' '+withUnit(value,unit)+(value===vals[i]?'':' → '+withUnit(vals[i],unit))).join(' &nbsp; · &nbsp; ')+'</div>';
  $('data').innerHTML='<table>'+rows(last).map((row,i)=>'<tr>'+row.map(x=>i?'<td>'+fmt(x)+'</td>':'<th>'+esc(x)+'</th>').join('')+'</tr>').join('')+'</table>';
  graph(last);
 }
-model.controls.forEach((c,i)=>$('c'+i).oninput=e=>{vals[i]=Number(e.target.value);refresh()});
-document.querySelectorAll('[data-preset]').forEach((el,i)=>el.onclick=()=>{vals=model.presets[i][1].slice();refresh()});
 $('reset').onclick=()=>{pinned=null;vals=model.controls.map(c=>c[5]);refresh()};
 $('pin').onclick=()=>{pinned=pinned?null:record();refresh()};
 function save(data,ext,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.download='personalised-advertising-lab.'+ext;a.href=u;a.click();setTimeout(()=>URL.revokeObjectURL(u),1200)}
 $('csv').onclick=()=>save(rows(last).map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n'),'csv','text/csv');
 $('json').onclick=()=>save(JSON.stringify({model:model.title,simulation:true,version:1,formula:model.formula,assumptions:model.notes,pinned:pinned||null,current:record()},null,2),'json','application/json');
-window.addEventListener('resize',()=>graph(last));refresh();
-})();
+window.addEventListener('resize',()=>graph(last));renderLanguage(lang);
+})(model);
 </script></body></html>
