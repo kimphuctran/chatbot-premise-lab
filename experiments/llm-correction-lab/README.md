@@ -1,5 +1,7 @@
 # When an LLM reuses a correction
 
+**English** · [Français](README.fr.md) · [Nederlands](README.nl.md) · [Tiếng Việt](README.vi.md)
+
 [Kim Phuc Tran](https://sites.google.com/view/kim-phuc-tran) · ENSAIT, Université de Lille · GEMTEX
 
 ## When does a useful correction break a previously correct answer?
